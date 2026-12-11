@@ -6,9 +6,9 @@ export const siteConfig = {
   deliveryNote: "Hacemos envíos únicamente dentro de Tu Ciudad. No hay retiro en local.",
   whatsappNumber: "5492281526497",
   bank: {
-    holderName: "Nombre Apellido",
-    alias: "clubdelantojo.mp", // TODO: reemplazar por el alias real
-    cbu: "0000003100000000000000", // TODO: reemplazar por el CBU/CVU real
+    holderName: "Ornella Agustina Carbone",
+    alias: "club.antojo",
+    cbu: "0000003100143015480769",
   },
   currency: "ARS",
   locale: "es-AR",
