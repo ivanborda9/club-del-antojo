@@ -249,8 +249,8 @@ export default async function AdminProductsPage(
                                 type="submit"
                                 title={
                                   p.includeInBox
-                                    ? "Sacar de Armá tu Box"
-                                    : "Sumar a Armá tu Box"
+                                    ? "Sacar de Box para regalar"
+                                    : "Sumar a Box para regalar"
                                 }
                                 className={`rounded-full px-2.5 py-1 text-xs font-bold ${
                                   p.includeInBox

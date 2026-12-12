@@ -51,7 +51,7 @@ export async function POST(request: Request) {
         items: [
           {
             id: order.orderId,
-            title: `Armá tu Box - ${order.boxSizeName}`,
+            title: `Box para regalar - ${order.boxSizeName}`,
             quantity: 1,
             unit_price: order.total,
             currency_id: siteConfig.currency,

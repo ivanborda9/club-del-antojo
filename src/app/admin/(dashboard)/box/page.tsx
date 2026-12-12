@@ -7,7 +7,7 @@ export default async function AdminBoxPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-extrabold text-zinc-900">Armá tu Box</h1>
+      <h1 className="text-2xl font-extrabold text-zinc-900">Box para regalar</h1>
       <p className="mt-1 text-sm text-zinc-500">
         Tamaños disponibles en la tienda, con precio fijo cada uno. La cantidad de
         productos que entran no tiene límite automático — se coordina con el cliente.

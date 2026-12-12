@@ -35,7 +35,7 @@ export default async function OrderDetailPage(
       {order.isBox && (
         <div className="mt-4 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4">
           <p className="text-sm font-extrabold text-emerald-800">
-            🎁 Armá tu Box — {order.boxSizeName}
+            🎁 Box para regalar — {order.boxSizeName}
           </p>
           <p className="mt-2 text-sm text-emerald-900">
             <span className="font-semibold">Destinatario del regalo:</span>{" "}

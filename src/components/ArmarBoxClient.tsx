@@ -152,7 +152,7 @@ export function ArmarBoxClient({ sizes, products: productsProp }: Props) {
         .join("\n");
 
       const message = [
-        `Pedido "Armá tu Box" para ${siteConfig.name}`,
+        `Pedido "Box para regalar" para ${siteConfig.name}`,
         "",
         `Tamaño: ${selectedSize.name} — ${formatBoxPrice(order.total - order.shippingCost)}`,
         order.shippingCost > 0 ? `Envío — ${formatPrice(order.shippingCost)}` : null,
@@ -214,7 +214,7 @@ export function ArmarBoxClient({ sizes, products: productsProp }: Props) {
           ← Volver a la tienda
         </Link>
         <h1 className="mt-1 text-lg font-extrabold tracking-tight text-white drop-shadow-sm">
-          🎁 Armá tu Box
+          🎁 Box para regalar
         </h1>
         <p className="text-xs text-purple-50">
           Elegí el tamaño, los productos y le ponemos tu mensaje en la tarjeta.

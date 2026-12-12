@@ -239,7 +239,7 @@ export function ProductForm({
           defaultChecked={product?.includeInBox ?? false}
           className="h-4 w-4"
         />
-        Se puede elegir para &quot;Armá tu Box&quot;
+        Se puede elegir para &quot;Box para regalar&quot;
       </label>
 
       <label className="flex items-start gap-2 rounded-2xl border border-orange-100 bg-orange-50/50 p-3 text-sm text-zinc-700">

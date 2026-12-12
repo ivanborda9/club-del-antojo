@@ -51,7 +51,7 @@ export function CategoryTabs({
           className="flex shrink-0 items-center gap-2 rounded-2xl bg-gradient-to-br from-fuchsia-600 via-purple-600 to-indigo-600 px-4 py-2.5 text-sm font-extrabold tracking-tight text-white shadow-md shadow-black/10 transition active:scale-95"
         >
           <span className="text-lg leading-none">🎁</span>
-          Armá tu Box
+          Box para regalar
         </Link>
         {topLevel.map((item, i) => (
           <BigTab

@@ -14,7 +14,7 @@ const NAV_ITEMS = [
   { href: "/admin/envios", label: "Envíos", icon: "🚚", ownerOnly: true },
   { href: "/admin/horarios", label: "Horarios", icon: "🕒", ownerOnly: false },
   { href: "/admin/banners", label: "Banners", icon: "📣", ownerOnly: true },
-  { href: "/admin/box", label: "Armá tu Box", icon: "🎁", ownerOnly: true },
+  { href: "/admin/box", label: "Box para regalar", icon: "🎁", ownerOnly: true },
   { href: "/admin/promos", label: "Promos", icon: "🥤", ownerOnly: true },
   { href: "/admin/reportes", label: "Reportes", icon: "📊", ownerOnly: true },
 ];
