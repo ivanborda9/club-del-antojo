@@ -60,6 +60,7 @@ export default async function AdminOrdersPage(
                 {order.riderId && (
                   <> · 🛵 {riderNames.get(order.riderId) ?? "Repartidor"}</>
                 )}
+                {!order.riderId && order.dispatchedBySelf && <> · 🏠 Lo despachamos nosotros</>}
               </p>
             </div>
             <div className="flex items-center gap-3">
