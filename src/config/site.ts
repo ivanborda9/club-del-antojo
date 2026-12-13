@@ -25,7 +25,19 @@ export function formatPrice(value: number): string {
   }).format(value);
 }
 
+// Arma un link de WhatsApp a cualquier número (el del negocio o el de un
+// cliente), sin necesidad de agendar el contacto. El teléfono se
+// normaliza a formato internacional (549 + área + número, como pide
+// WhatsApp para Argentina): si ya viene con el 54 adelante se respeta tal
+// cual, si no se lo agrega. Funciona bien con los números que carga el
+// checkout (ej. "3411234567", sin 0 ni 15 — así se les pide ahí).
+export function buildWhatsappLink(phone: string, message?: string): string {
+  const digits = phone.replace(/\D/g, "");
+  const withCountryCode = digits.startsWith("54") ? digits : `549${digits}`;
+  const query = message ? `?text=${encodeURIComponent(message)}` : "";
+  return `https://wa.me/${withCountryCode}${query}`;
+}
+
 export function buildWhatsappOrderLink(message: string): string {
-  const encoded = encodeURIComponent(message);
-  return `https://wa.me/${siteConfig.whatsappNumber}?text=${encoded}`;
+  return buildWhatsappLink(siteConfig.whatsappNumber, message);
 }
