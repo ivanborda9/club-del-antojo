@@ -17,13 +17,17 @@ export type CreatedBoxOrder = {
   total: number;
   shippingCost: number;
   boxSizeName: string;
+  boxPrice: number;
+  itemsTotal: number;
+  items: { name: string; unitPrice: number; quantity: number }[];
 };
 
-// "Armá tu Box": precio fijo según el tamaño (no la suma de lo elegido). Los
-// productos elegidos quedan en order_items igual, para que el admin sepa
-// qué poner adentro, y restan stock real — pero no se cobran por separado.
-// La cantidad de productos no tiene tope automático (se coordina con el
-// cliente), solo se valida que cada uno exista, esté activo y tenga stock.
+// "Box para regalar": el total es precio del box (según tamaño) + el
+// valor de cada producto elegido + envío. Los productos elegidos quedan
+// en order_items para que el admin sepa qué poner adentro, y restan
+// stock real. La cantidad de productos no tiene tope automático (se
+// coordina con el cliente), solo se valida que cada uno exista, esté
+// activo y tenga stock.
 export async function createBoxOrderFromSelection(
   boxSizeId: string,
   itemsInput: CheckoutItemInput[],
@@ -89,15 +93,22 @@ export async function createBoxOrderFromSelection(
     });
   }
 
-  // Mismo incentivo por pagar en efectivo que en el checkout normal.
+  // Mismo incentivo por pagar en efectivo que en el checkout normal: se
+  // aplica tanto al precio del box como al de cada producto elegido.
+  if (paymentMethod === "efectivo") {
+    for (const it of resolved) {
+      it.unitPrice = Math.round(it.unitPrice * (1 - CASH_DISCOUNT_RATE));
+    }
+  }
   const boxPrice =
     paymentMethod === "efectivo"
       ? Math.round(size.price * (1 - CASH_DISCOUNT_RATE))
       : size.price;
+  const itemsTotal = resolved.reduce((sum, it) => sum + it.unitPrice * it.quantity, 0);
 
   // Envío: igual que en el checkout normal, nunca se descuenta.
   const { cost: shippingCost, distanceKm } = await calculateShippingForAddress(buyer.address);
-  const total = boxPrice + shippingCost;
+  const total = boxPrice + itemsTotal + shippingCost;
 
   const orderId = randomUUID();
   const status = paymentMethod === "efectivo" ? "pagado" : "pendiente_pago";
@@ -149,5 +160,13 @@ export async function createBoxOrderFromSelection(
     await notifyAdminsOfNewOrder();
   }
 
-  return { orderId, total, shippingCost, boxSizeName: size.name };
+  return {
+    orderId,
+    total,
+    shippingCost,
+    boxSizeName: size.name,
+    boxPrice,
+    itemsTotal,
+    items: resolved.map((it) => ({ name: it.name, unitPrice: it.unitPrice, quantity: it.quantity })),
+  };
 }

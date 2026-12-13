@@ -92,8 +92,17 @@ export function ArmarBoxClient({ sizes, products: productsProp }: Props) {
       ? Math.round(selectedSize.price * CASH_DISCOUNT_RATE)
       : 0;
   const displayBoxPrice = selectedSize ? selectedSize.price - cashDiscount : 0;
-  // El envío no se descuenta con nada: se suma aparte sobre el precio del box.
-  const displayTotal = displayBoxPrice + shippingCost;
+  // El total a pagar es precio del box + el valor de cada producto
+  // elegido (mismo 5% off de efectivo que el resto de la tienda) + envío.
+  const itemsSubtotal = chosenItems.reduce(
+    (sum, it) => sum + it.product.salePrice * it.quantity,
+    0
+  );
+  const itemsCashDiscount =
+    method === "efectivo" ? Math.round(itemsSubtotal * CASH_DISCOUNT_RATE) : 0;
+  const displayItemsTotal = itemsSubtotal - itemsCashDiscount;
+  // El envío no se descuenta con nada: se suma aparte sobre el resto.
+  const displayTotal = displayBoxPrice + displayItemsTotal + shippingCost;
 
   function setQty(productId: string, qty: number, maxStock: number) {
     const clamped = Math.max(0, Math.min(qty, maxStock));
@@ -147,19 +156,20 @@ export function ArmarBoxClient({ sizes, products: productsProp }: Props) {
       const order = await res.json();
       if (!res.ok) throw new Error(order.error ?? "No se pudo crear el pedido.");
 
-      const itemsSummary = chosenItems
-        .map((it) => `• ${it.quantity}x ${it.product.name}`)
+      const itemsSummary = (
+        order.items as { name: string; unitPrice: number; quantity: number }[]
+      )
+        .map((it) => `• ${it.quantity}x ${it.name} — ${formatPrice(it.unitPrice * it.quantity)}`)
         .join("\n");
 
       const message = [
         `Pedido "Box para regalar" para ${siteConfig.name}`,
         "",
-        `Tamaño: ${selectedSize.name} — ${formatBoxPrice(order.total - order.shippingCost)}`,
-        order.shippingCost > 0 ? `Envío — ${formatPrice(order.shippingCost)}` : null,
-        `Total: ${formatPrice(order.total)}`,
-        "",
+        `Tamaño: ${selectedSize.name} — ${formatBoxPrice(order.boxPrice)}`,
         "Productos para el box:",
         itemsSummary,
+        order.shippingCost > 0 ? `Envío — ${formatPrice(order.shippingCost)}` : null,
+        `Total: ${formatPrice(order.total)}`,
         "",
         `Para: ${recipientName}`,
         giftMessage ? `Mensaje para la tarjeta: "${giftMessage}"` : null,
@@ -318,6 +328,9 @@ export function ArmarBoxClient({ sizes, products: productsProp }: Props) {
                   <p className="mt-1.5 line-clamp-2 min-h-[2.2rem] text-xs font-medium text-zinc-800">
                     {product.name}
                   </p>
+                  <p className="text-xs font-bold text-orange-600">
+                    {formatPrice(product.salePrice)}
+                  </p>
                   <div className="mt-1.5 flex items-center justify-between rounded-full bg-zinc-100">
                     <button
                       type="button"
@@ -388,12 +401,37 @@ export function ArmarBoxClient({ sizes, products: productsProp }: Props) {
               placeholder="Calle, número, piso/depto, referencia"
             />
           </Field>
-          {address.trim() && (
-            <div className="flex justify-between text-sm text-zinc-600">
-              <span>🚚 Envío</span>
-              <span>{shippingLoading ? "Calculando…" : formatPrice(shippingCost)}</span>
+          <div className="rounded-2xl border border-purple-100 bg-white p-3">
+            <p className="text-sm font-semibold text-zinc-800">Tu pedido</p>
+            <div className="mt-2 flex justify-between text-sm text-zinc-600">
+              <span>🎁 Box {selectedSize.name}</span>
+              <span>{formatBoxPrice(selectedSize.price)}</span>
             </div>
-          )}
+            {chosenItems.map((it) => (
+              <div key={it.product.id} className="mt-1 flex justify-between text-sm text-zinc-600">
+                <span>
+                  {it.quantity}x {it.product.name}
+                </span>
+                <span>{formatPrice(it.product.salePrice * it.quantity)}</span>
+              </div>
+            ))}
+            {cashDiscount + itemsCashDiscount > 0 && (
+              <div className="mt-1 flex justify-between text-sm text-emerald-600">
+                <span>💵 5% off por pagar en efectivo</span>
+                <span>−{formatPrice(cashDiscount + itemsCashDiscount)}</span>
+              </div>
+            )}
+            {address.trim() && (
+              <div className="mt-1 flex justify-between text-sm text-zinc-600">
+                <span>🚚 Envío</span>
+                <span>{shippingLoading ? "Calculando…" : formatPrice(shippingCost)}</span>
+              </div>
+            )}
+            <div className="mt-2 flex justify-between border-t border-purple-100 pt-2 text-sm font-bold text-zinc-800">
+              <span>Total</span>
+              <span>{formatPrice(displayTotal)}</span>
+            </div>
+          </div>
           <Field label="Mensaje para la tarjeta (opcional)">
             <textarea
               value={giftMessage}
@@ -465,11 +503,11 @@ export function ArmarBoxClient({ sizes, products: productsProp }: Props) {
               {totalItems} {totalItems === 1 ? "producto elegido" : "productos elegidos"}
             </span>
             <span className="font-extrabold text-purple-700">
-              Box {selectedSize.name} —{" "}
-              <span className={isFreeBoxPrice(displayBoxPrice) ? "text-emerald-600" : ""}>
-                {formatBoxPrice(displayBoxPrice)}
+              Total (sin envío):{" "}
+              <span className={isFreeBoxPrice(displayBoxPrice + displayItemsTotal) ? "text-emerald-600" : ""}>
+                {formatBoxPrice(displayBoxPrice + displayItemsTotal)}
               </span>
-              {cashDiscount > 0 && (
+              {cashDiscount + itemsCashDiscount > 0 && (
                 <span className="ml-1 text-xs font-medium text-emerald-600">(5% off)</span>
               )}
             </span>
