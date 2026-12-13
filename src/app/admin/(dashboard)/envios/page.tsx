@@ -1,10 +1,5 @@
-import {
-  getAllShippingRates,
-  getDefaultShippingPrice,
-  getStoreOrigin,
-} from "@/lib/db/queries";
+import { getAllShippingRates, getDefaultShippingPrice } from "@/lib/db/queries";
 import { formatPrice } from "@/config/site";
-import { StoreOriginForm } from "@/components/admin/StoreOriginForm";
 import {
   addShippingRateAction,
   deleteShippingRateAction,
@@ -15,8 +10,7 @@ import {
 const DAY_LABELS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
 export default async function AdminEnviosPage() {
-  const [origin, defaultPrice, rates] = await Promise.all([
-    getStoreOrigin(),
+  const [defaultPrice, rates] = await Promise.all([
     getDefaultShippingPrice(),
     getAllShippingRates(),
   ]);
@@ -25,21 +19,9 @@ export default async function AdminEnviosPage() {
     <div className="max-w-2xl">
       <h1 className="text-2xl font-extrabold text-zinc-900">Envíos</h1>
       <p className="mt-1 text-sm text-zinc-500">
-        El costo de envío se calcula según el día y horario del pedido, y la distancia
-        real (en línea recta) desde tu local hasta la dirección del cliente.
+        El costo de envío se calcula según el día y horario del pedido (no según la
+        distancia), así el cliente ve el total antes de poner su dirección.
       </p>
-
-      <div className="mt-4 rounded-2xl border border-zinc-200 bg-white p-4">
-        <p className="text-sm font-semibold text-zinc-800">Ubicación de tu local</p>
-        <p className="mt-1 text-xs text-zinc-500">
-          {origin.lat !== null
-            ? `Ubicada correctamente (${origin.lat.toFixed(5)}, ${origin.lng!.toFixed(5)}).`
-            : "Todavía no configurada — sin esto, todos los envíos usan el precio por defecto."}
-        </p>
-        <div className="mt-2">
-          <StoreOriginForm currentAddress={origin.address} />
-        </div>
-      </div>
 
       <form
         action={setDefaultShippingPriceAction}
@@ -59,8 +41,7 @@ export default async function AdminEnviosPage() {
           />
         </label>
         <p className="flex-1 text-xs text-zinc-500">
-          Se cobra cuando ninguna regla de abajo coincide (o no se pudo calcular la
-          distancia).
+          Se cobra cuando ninguna regla de abajo coincide con el día/horario actual.
         </p>
         <button
           type="submit"
@@ -71,11 +52,10 @@ export default async function AdminEnviosPage() {
       </form>
 
       <div className="mt-4 space-y-3">
-        <p className="text-sm font-semibold text-zinc-800">Reglas de precio por franja y distancia</p>
+        <p className="text-sm font-semibold text-zinc-800">Reglas de precio por franja horaria</p>
         <p className="text-xs text-zinc-500">
           Al pagar, se busca la primera regla activa cuyos días y horario incluyan el
-          momento del pedido, y cuya distancia máxima cubra la distancia real — usá el
-          campo &quot;Hasta (km)&quot; para armar franjas (ej. 0–3km, 3–6km, 6–999km).
+          momento del pedido. Si ninguna coincide, se cobra el envío por defecto.
         </p>
 
         {rates.length === 0 && (
@@ -124,7 +104,7 @@ export default async function AdminEnviosPage() {
                 ))}
               </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="grid grid-cols-3 gap-2">
                 <label className="block">
                   <span className="mb-1 block text-xs font-medium text-zinc-600">Desde</span>
                   <input
@@ -140,19 +120,6 @@ export default async function AdminEnviosPage() {
                     name="endTime"
                     type="time"
                     defaultValue={rate.endTime}
-                    className="input text-sm"
-                  />
-                </label>
-                <label className="block">
-                  <span className="mb-1 block text-xs font-medium text-zinc-600">
-                    Hasta (km)
-                  </span>
-                  <input
-                    name="maxDistanceKm"
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    defaultValue={rate.maxDistanceKm}
                     className="input text-sm"
                   />
                 </label>
@@ -207,7 +174,7 @@ export default async function AdminEnviosPage() {
             ))}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-3 gap-2">
             <label className="block">
               <span className="mb-1 block text-xs font-medium text-zinc-600">Desde</span>
               <input name="startTime" type="time" required defaultValue="08:00" className="input text-sm" />
@@ -215,18 +182,6 @@ export default async function AdminEnviosPage() {
             <label className="block">
               <span className="mb-1 block text-xs font-medium text-zinc-600">Hasta</span>
               <input name="endTime" type="time" required defaultValue="22:00" className="input text-sm" />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs font-medium text-zinc-600">Hasta (km)</span>
-              <input
-                name="maxDistanceKm"
-                type="number"
-                step="0.1"
-                min="0"
-                required
-                className="input text-sm"
-                placeholder="Ej: 3"
-              />
             </label>
             <label className="block">
               <span className="mb-1 block text-xs font-medium text-zinc-600">Precio</span>

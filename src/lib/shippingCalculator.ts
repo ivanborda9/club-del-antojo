@@ -1,48 +1,26 @@
-import {
-  getAllShippingRates,
-  getDefaultShippingPrice,
-  getStoreOrigin,
-} from "@/lib/db/queries";
-import { geocodeAddress, haversineDistanceKm } from "@/lib/geocoding";
+import { getAllShippingRates, getDefaultShippingPrice } from "@/lib/db/queries";
 import { getCurrentLocalDayOfWeek, getCurrentLocalTime, isWithinSchedule } from "@/lib/schedule";
 
-export type ShippingQuote = { cost: number; distanceKm: number | null };
+export type ShippingQuote = { cost: number };
 
-// Costo de envío para una dirección: geocodifica, calcula distancia al
-// local, y busca la regla (día + horario + distancia) que corresponda. Si
-// algo falla (dirección no encontrada, local sin ubicación configurada,
-// ninguna regla coincide), cae al envío por defecto en vez de bloquear el
-// pedido — nunca se confía en nada que mande el cliente, esto se
-// recalcula siempre acá.
-export async function calculateShippingForAddress(address: string): Promise<ShippingQuote> {
+// Costo de envío del momento: solo según día y franja horaria (sin
+// dirección ni distancia) — así se puede mostrar el total antes de que
+// el cliente ponga sus datos. Si ninguna regla activa coincide con el
+// día/hora actual, cae al envío por defecto. Nunca se confía en nada que
+// mande el cliente: esto se recalcula siempre acá, tanto para la
+// cotización como al crear el pedido.
+export async function calculateShippingNow(): Promise<ShippingQuote> {
   const defaultPrice = await getDefaultShippingPrice();
-
-  const origin = await getStoreOrigin();
-  if (origin.lat === null || origin.lng === null) {
-    return { cost: defaultPrice, distanceKm: null };
-  }
-
-  const destination = await geocodeAddress(address);
-  if (!destination) {
-    return { cost: defaultPrice, distanceKm: null };
-  }
-
-  const distanceKm = haversineDistanceKm(
-    { lat: origin.lat, lng: origin.lng },
-    destination
-  );
-
   const rates = await getAllShippingRates();
   const today = getCurrentLocalDayOfWeek();
   const now = getCurrentLocalTime();
 
   const match = rates.find((rate) => {
     if (!rate.active) return false;
-    if (distanceKm > rate.maxDistanceKm) return false;
     const days = rate.daysOfWeek.split(",").map(Number);
     if (!days.includes(today)) return false;
     return isWithinSchedule(rate.startTime, rate.endTime, now);
   });
 
-  return { cost: match ? match.price : defaultPrice, distanceKm };
+  return { cost: match ? match.price : defaultPrice };
 }

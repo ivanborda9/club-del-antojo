@@ -7,7 +7,7 @@ import { isWithinSchedule } from "@/lib/schedule";
 import { notifyAdminsOfNewOrder, notifyRidersOfNewOrder } from "@/lib/push";
 import { CheckoutError } from "@/lib/checkout";
 import { CASH_DISCOUNT_RATE } from "@/lib/pricing";
-import { calculateShippingForAddress } from "@/lib/shippingCalculator";
+import { calculateShippingNow } from "@/lib/shippingCalculator";
 import type { Buyer, CheckoutItemInput } from "@/lib/checkout";
 
 export type BoxGift = { recipientName: string; message: string };
@@ -107,7 +107,7 @@ export async function createBoxOrderFromSelection(
   const itemsTotal = resolved.reduce((sum, it) => sum + it.unitPrice * it.quantity, 0);
 
   // Envío: igual que en el checkout normal, nunca se descuenta.
-  const { cost: shippingCost, distanceKm } = await calculateShippingForAddress(buyer.address);
+  const { cost: shippingCost } = await calculateShippingNow();
   const total = boxPrice + itemsTotal + shippingCost;
 
   const orderId = randomUUID();
@@ -123,7 +123,6 @@ export async function createBoxOrderFromSelection(
     status,
     total,
     shippingCost,
-    shippingDistanceKm: distanceKm,
     isBox: true,
     boxSizeId: size.id,
     boxSizeName: size.name,

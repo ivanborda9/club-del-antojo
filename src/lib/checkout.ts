@@ -13,7 +13,7 @@ import {
 import { CASH_DISCOUNT_RATE } from "@/lib/pricing";
 import { isWithinSchedule } from "@/lib/schedule";
 import { notifyAdminsOfNewOrder, notifyRidersOfNewOrder } from "@/lib/push";
-import { calculateShippingForAddress } from "@/lib/shippingCalculator";
+import { calculateShippingNow } from "@/lib/shippingCalculator";
 
 export type CheckoutItemInput = { productId: string; quantity: number; variantId?: string };
 export type Buyer = { name: string; phone: string; address: string; notes?: string };
@@ -174,12 +174,11 @@ export async function createOrderFromCart(
     }
   }
 
-  // Envío: según franja horaria/día y distancia desde el local hasta la
-  // dirección del pedido — nunca se confía en nada que mande el cliente,
-  // se recalcula siempre acá. No se descuenta ni con la promo ni con el
-  // 5% de efectivo: es el costo real del envío (y lo que cobra el
-  // repartidor), no parte del precio de los productos.
-  const { cost: shippingCost, distanceKm } = await calculateShippingForAddress(buyer.address);
+  // Envío: según franja horaria/día del pedido — nunca se confía en nada
+  // que mande el cliente, se recalcula siempre acá. No se descuenta ni con
+  // la promo ni con el 5% de efectivo: es el costo real del envío (y lo
+  // que cobra el repartidor), no parte del precio de los productos.
+  const { cost: shippingCost } = await calculateShippingNow();
 
   const productsTotal = resolved.reduce((sum, it) => sum + it.unitPrice * it.quantity, 0);
   const total = productsTotal + shippingCost;
@@ -200,7 +199,6 @@ export async function createOrderFromCart(
     status,
     total,
     shippingCost,
-    shippingDistanceKm: distanceKm,
   });
 
   await db.insert(orderItems).values(

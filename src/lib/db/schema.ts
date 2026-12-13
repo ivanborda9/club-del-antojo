@@ -56,8 +56,11 @@ export const orders = sqliteTable("orders", {
   total: real("total").notNull(),
   // Costo de envío ya incluido en "total" (se muestra aparte para el
   // cliente y es lo que cobra el repartidor por esta entrega). Calculado
-  // según franja horaria/día y distancia al hacer el pedido.
+  // según franja horaria/día al hacer el pedido.
   shippingCost: real("shipping_cost").notNull().default(0),
+  // Ya no se calcula (el envío dejó de depender de la distancia) — queda
+  // la columna por compatibilidad con pedidos viejos, siempre null en los
+  // nuevos.
   shippingDistanceKm: real("shipping_distance_km"),
   mpPreferenceId: text("mp_preference_id"),
   mpPaymentId: text("mp_payment_id"),
@@ -210,11 +213,10 @@ export const siteSettings = sqliteTable("site_settings", {
   value: text("value").notNull(),
 });
 
-// Reglas de precio de envío: combinan día de la semana + franja horaria +
-// distancia máxima desde el local. Al pagar, se busca la regla activa que
-// coincida con el momento del pedido y la distancia calculada, con el
-// menor "maxDistanceKm" que la cubra (la más "ajustada" primero). Si
-// ninguna coincide, se usa el envío por defecto (site_settings).
+// Reglas de precio de envío: día de la semana + franja horaria. Al pagar,
+// se busca la primera regla activa cuyos días y horario incluyan el
+// momento del pedido. Si ninguna coincide, se usa el envío por defecto
+// (site_settings).
 export const shippingRates = sqliteTable("shipping_rates", {
   id: text("id").primaryKey(),
   // Solo para identificarla en el admin (ej. "Centro de día").
@@ -224,6 +226,9 @@ export const shippingRates = sqliteTable("shipping_rates", {
   daysOfWeek: text("days_of_week").notNull(),
   startTime: text("start_time").notNull(),
   endTime: text("end_time").notNull(),
+  // Ya no se usa para calcular el envío (ver shippingCalculator.ts) — la
+  // columna sigue siendo NOT NULL por compatibilidad, se manda un valor
+  // fijo desde el admin sin pedírselo.
   maxDistanceKm: real("max_distance_km").notNull(),
   price: real("price").notNull(),
   active: integer("active", { mode: "boolean" }).notNull().default(true),

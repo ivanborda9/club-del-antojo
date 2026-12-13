@@ -344,54 +344,8 @@ export async function setCategorySortOrders(
 // ---------- Envío ----------
 
 const SHIPPING_SETTING_KEYS = {
-  originAddress: "shipping_origin_address",
-  originLat: "shipping_origin_lat",
-  originLng: "shipping_origin_lng",
   defaultPrice: "shipping_default_price",
 } as const;
-
-export type StoreOrigin = { address: string | null; lat: number | null; lng: number | null };
-
-// Ubicación del local, usada como punto de partida para calcular la
-// distancia de cada envío. Envuelto en safeQuery: sin esto configurado
-// (o sin la migración), no se puede calcular distancia — el llamador usa
-// el envío por defecto en ese caso.
-export async function getStoreOrigin(): Promise<StoreOrigin> {
-  return safeQuery(async () => {
-    const rows = await db
-      .select()
-      .from(siteSettings)
-      .where(
-        inArray(siteSettings.key, [
-          SHIPPING_SETTING_KEYS.originAddress,
-          SHIPPING_SETTING_KEYS.originLat,
-          SHIPPING_SETTING_KEYS.originLng,
-        ])
-      );
-    const byKey = new Map(rows.map((r) => [r.key, r.value]));
-    const lat = Number(byKey.get(SHIPPING_SETTING_KEYS.originLat));
-    const lng = Number(byKey.get(SHIPPING_SETTING_KEYS.originLng));
-    return {
-      address: byKey.get(SHIPPING_SETTING_KEYS.originAddress) ?? null,
-      lat: Number.isFinite(lat) ? lat : null,
-      lng: Number.isFinite(lng) ? lng : null,
-    };
-  }, { address: null, lat: null, lng: null });
-}
-
-export async function setStoreOrigin(address: string, lat: number, lng: number): Promise<void> {
-  const entries: [string, string][] = [
-    [SHIPPING_SETTING_KEYS.originAddress, address],
-    [SHIPPING_SETTING_KEYS.originLat, String(lat)],
-    [SHIPPING_SETTING_KEYS.originLng, String(lng)],
-  ];
-  for (const [key, value] of entries) {
-    await db
-      .insert(siteSettings)
-      .values({ key, value })
-      .onConflictDoUpdate({ target: siteSettings.key, set: { value } });
-  }
-}
 
 export async function getDefaultShippingPrice(): Promise<number> {
   return safeQuery(async () => {
@@ -415,15 +369,10 @@ export async function setDefaultShippingPrice(price: number): Promise<void> {
     .onConflictDoUpdate({ target: siteSettings.key, set: { value } });
 }
 
-// Reglas de precio de envío, ordenadas por distancia (la más ajustada
-// primero) para que el que busca una coincidencia tome la primera que
-// cubra la distancia real. Envuelto en safeQuery: si falta la migración,
-// no hay reglas y se usa el envío por defecto.
+// Reglas de precio de envío por día/franja horaria. Envuelto en safeQuery:
+// si falta la migración, no hay reglas y se usa el envío por defecto.
 export async function getAllShippingRates() {
-  return safeQuery(async () => {
-    const rows = await db.select().from(shippingRates);
-    return rows.sort((a, b) => a.maxDistanceKm - b.maxDistanceKm);
-  }, []);
+  return safeQuery(() => db.select().from(shippingRates), []);
 }
 
 export type ShippingRateInput = {

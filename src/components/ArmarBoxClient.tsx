@@ -36,43 +36,28 @@ export function ArmarBoxClient({ sizes, products: productsProp }: Props) {
   const [cashConfirmed, setCashConfirmed] = useState(false);
   const [orderSummary, setOrderSummary] = useState<string | null>(null);
   const [shippingCost, setShippingCost] = useState(0);
-  const [shippingLoading, setShippingLoading] = useState(false);
+  const [shippingLoading, setShippingLoading] = useState(true);
 
-  // Cotización de envío: solo para que el cliente vea un estimado antes de
-  // pagar — el costo real siempre lo recalcula el servidor al crear el
-  // pedido. Con debounce para no pegarle a la API en cada tecla.
+  // Cotización de envío: se calcula solo por día/franja horaria (no hace
+  // falta la dirección), así se ve el total desde el principio — el costo
+  // real siempre lo recalcula el servidor al crear el pedido.
   useEffect(() => {
-    if (!address.trim()) {
-      // Dirección vacía: no hay nada que cotizar, solo resetea el estado.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setShippingCost(0);
-      setShippingLoading(false);
-      return;
-    }
-    setShippingLoading(true);
     let cancelled = false;
-    const timer = setTimeout(() => {
-      fetch("/api/shipping-quote", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ address }),
+    fetch("/api/shipping-quote")
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled) setShippingCost(data.cost ?? 0);
       })
-        .then((res) => res.json())
-        .then((data) => {
-          if (!cancelled) setShippingCost(data.cost ?? 0);
-        })
-        .catch(() => {
-          if (!cancelled) setShippingCost(0);
-        })
-        .finally(() => {
-          if (!cancelled) setShippingLoading(false);
-        });
-    }, 700);
+      .catch(() => {
+        if (!cancelled) setShippingCost(0);
+      })
+      .finally(() => {
+        if (!cancelled) setShippingLoading(false);
+      });
     return () => {
       cancelled = true;
-      clearTimeout(timer);
     };
-  }, [address]);
+  }, []);
 
   const selectedSize = sizes.find((s) => s.id === sizeId) ?? null;
   const chosenItems = useMemo(
@@ -421,12 +406,10 @@ export function ArmarBoxClient({ sizes, products: productsProp }: Props) {
                 <span>−{formatPrice(cashDiscount + itemsCashDiscount)}</span>
               </div>
             )}
-            {address.trim() && (
-              <div className="mt-1 flex justify-between text-sm text-zinc-600">
-                <span>🚚 Envío</span>
-                <span>{shippingLoading ? "Calculando…" : formatPrice(shippingCost)}</span>
-              </div>
-            )}
+            <div className="mt-1 flex justify-between text-sm text-zinc-600">
+              <span>🚚 Envío</span>
+              <span>{shippingLoading ? "Calculando…" : formatPrice(shippingCost)}</span>
+            </div>
             <div className="mt-2 flex justify-between border-t border-purple-100 pt-2 text-sm font-bold text-zinc-800">
               <span>Total</span>
               <span>{formatPrice(displayTotal)}</span>
@@ -503,9 +486,9 @@ export function ArmarBoxClient({ sizes, products: productsProp }: Props) {
               {totalItems} {totalItems === 1 ? "producto elegido" : "productos elegidos"}
             </span>
             <span className="font-extrabold text-purple-700">
-              Total (sin envío):{" "}
-              <span className={isFreeBoxPrice(displayBoxPrice + displayItemsTotal) ? "text-emerald-600" : ""}>
-                {formatBoxPrice(displayBoxPrice + displayItemsTotal)}
+              Total:{" "}
+              <span className={isFreeBoxPrice(displayTotal) ? "text-emerald-600" : ""}>
+                {formatBoxPrice(displayTotal)}
               </span>
               {cashDiscount + itemsCashDiscount > 0 && (
                 <span className="ml-1 text-xs font-medium text-emerald-600">(5% off)</span>

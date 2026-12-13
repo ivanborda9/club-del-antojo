@@ -38,7 +38,7 @@ export default function CheckoutPage() {
   const [upsellOffers, setUpsellOffers] = useState<UpsellOffer[]>([]);
   const [cartPromo, setCartPromo] = useState<CartPromo | null>(null);
   const [shippingCost, setShippingCost] = useState(0);
-  const [shippingLoading, setShippingLoading] = useState(false);
+  const [shippingLoading, setShippingLoading] = useState(true);
 
   const cartProductIds = items.map((item) => item.product.id).sort().join(",");
 
@@ -77,42 +77,26 @@ export default function CheckoutPage() {
     };
   }, []);
 
-  // Cotización de envío: solo para que el cliente vea un estimado antes de
-  // pagar — el costo real siempre lo recalcula el servidor al crear el
-  // pedido (geocodifica de nuevo, nunca confía en esto). Con debounce para
-  // no pegarle a la API en cada tecla.
+  // Cotización de envío: se calcula solo por día/franja horaria (no hace
+  // falta la dirección), así se ve el total desde el principio — el costo
+  // real siempre lo recalcula el servidor al crear el pedido.
   useEffect(() => {
-    if (!address.trim()) {
-      // Dirección vacía: no hay nada que cotizar, solo resetea el estado.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setShippingCost(0);
-      setShippingLoading(false);
-      return;
-    }
-    setShippingLoading(true);
     let cancelled = false;
-    const timer = setTimeout(() => {
-      fetch("/api/shipping-quote", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ address }),
+    fetch("/api/shipping-quote")
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled) setShippingCost(data.cost ?? 0);
       })
-        .then((res) => res.json())
-        .then((data) => {
-          if (!cancelled) setShippingCost(data.cost ?? 0);
-        })
-        .catch(() => {
-          if (!cancelled) setShippingCost(0);
-        })
-        .finally(() => {
-          if (!cancelled) setShippingLoading(false);
-        });
-    }, 700);
+      .catch(() => {
+        if (!cancelled) setShippingCost(0);
+      })
+      .finally(() => {
+        if (!cancelled) setShippingLoading(false);
+      });
     return () => {
       cancelled = true;
-      clearTimeout(timer);
     };
-  }, [address]);
+  }, []);
 
   // Mismo criterio que el servidor para el descuento: alcanza con que haya
   // algo de la categoría gatillo en el carrito. La categoría "excluida" acá
@@ -370,12 +354,10 @@ export default function CheckoutPage() {
             <span>−{formatPrice(cashDiscount)}</span>
           </div>
         )}
-        {address.trim() && (
-          <div className="mt-1 flex justify-between text-sm text-zinc-600">
-            <span>🚚 Envío</span>
-            <span>{shippingLoading ? "Calculando…" : formatPrice(shippingCost)}</span>
-          </div>
-        )}
+        <div className="mt-1 flex justify-between text-sm text-zinc-600">
+          <span>🚚 Envío</span>
+          <span>{shippingLoading ? "Calculando…" : formatPrice(shippingCost)}</span>
+        </div>
         <div className="mt-2 flex justify-between border-t border-orange-100 pt-2 text-sm font-bold text-zinc-800">
           <span>Total</span>
           <span>{formatPrice(displayTotal)}</span>

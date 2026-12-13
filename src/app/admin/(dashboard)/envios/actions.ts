@@ -5,33 +5,9 @@ import {
   createShippingRate,
   deleteShippingRate,
   setDefaultShippingPrice,
-  setStoreOrigin,
   updateShippingRate,
   type ShippingRateInput,
 } from "@/lib/db/queries";
-import { geocodeAddress } from "@/lib/geocoding";
-
-export type StoreOriginFormState = { error: string | null; success: boolean };
-
-export async function setStoreOriginAction(
-  _prevState: StoreOriginFormState,
-  formData: FormData
-): Promise<StoreOriginFormState> {
-  const address = String(formData.get("address") ?? "").trim();
-  if (!address) return { error: "Ingresá una dirección.", success: false };
-
-  const location = await geocodeAddress(address);
-  if (!location) {
-    return {
-      error: "No pudimos ubicar esa dirección. Probá escribirla más completa (calle, número, ciudad).",
-      success: false,
-    };
-  }
-
-  await setStoreOrigin(address, location.lat, location.lng);
-  revalidatePath("/admin/envios");
-  return { error: null, success: true };
-}
 
 export async function setDefaultShippingPriceAction(formData: FormData): Promise<void> {
   const price = Number(formData.get("price"));
@@ -40,17 +16,20 @@ export async function setDefaultShippingPriceAction(formData: FormData): Promise
   revalidatePath("/admin/envios");
 }
 
+// El cálculo de envío ya no usa distancia (ver shippingCalculator.ts), pero
+// la columna sigue siendo NOT NULL en la base — se manda siempre este
+// valor fijo, sin pedírselo al admin.
+const UNUSED_MAX_DISTANCE_KM = 999999;
+
 function parseShippingRateForm(formData: FormData): ShippingRateInput | null {
   const label = String(formData.get("label") ?? "").trim();
   const days = formData.getAll("day").map(String);
   const startTime = String(formData.get("startTime") ?? "");
   const endTime = String(formData.get("endTime") ?? "");
-  const maxDistanceKm = Number(formData.get("maxDistanceKm"));
   const price = Number(formData.get("price"));
   const active = formData.get("active") === "on";
 
   if (!label || days.length === 0 || !startTime || !endTime) return null;
-  if (!Number.isFinite(maxDistanceKm) || maxDistanceKm <= 0) return null;
   if (!Number.isFinite(price) || price < 0) return null;
 
   return {
@@ -58,7 +37,7 @@ function parseShippingRateForm(formData: FormData): ShippingRateInput | null {
     daysOfWeek: days.join(","),
     startTime,
     endTime,
-    maxDistanceKm,
+    maxDistanceKm: UNUSED_MAX_DISTANCE_KM,
     price,
     active,
   };

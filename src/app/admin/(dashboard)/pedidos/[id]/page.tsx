@@ -104,11 +104,7 @@ export default async function OrderDetailPage(
         </ul>
         {order.shippingCost > 0 && (
           <div className="mt-1 flex justify-between text-sm text-zinc-600">
-            <span>
-              🚚 Envío
-              {order.shippingDistanceKm !== null &&
-                ` (${order.shippingDistanceKm.toFixed(1)} km)`}
-            </span>
+            <span>🚚 Envío</span>
             <span>{formatPrice(order.shippingCost)}</span>
           </div>
         )}
