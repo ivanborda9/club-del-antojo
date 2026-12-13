@@ -65,10 +65,6 @@ export const orders = sqliteTable("orders", {
   mpPreferenceId: text("mp_preference_id"),
   mpPaymentId: text("mp_payment_id"),
   riderId: text("rider_id"),
-  // El negocio lo despacha directamente, sin pasar por un repartidor (ej.
-  // lo lleva el propio dueño/a). Se saca del pool de /rider igual que si
-  // lo hubiese tomado un repartidor, pero queda registrado quién lo hizo.
-  dispatchedBySelf: integer("dispatched_by_self", { mode: "boolean" }).notNull().default(false),
   // "Armá tu Box": pedido armado a medida (precio fijo por tamaño, no suma
   // de los productos elegidos — esos quedan en order_items igual, para que
   // el admin vea qué poner adentro, pero no se cobran por separado).

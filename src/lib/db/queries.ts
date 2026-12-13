@@ -833,25 +833,11 @@ export async function getItemsForOrders(orderIds: string[]) {
 }
 
 // Admin: libera un pedido (vuelve al pool) si el repartidor no lo puede
-// completar, o si se deshace un despacho propio.
+// completar.
 export async function releaseOrderFromRider(orderId: string): Promise<void> {
   await db
     .update(orders)
-    .set({
-      riderId: null,
-      dispatchedBySelf: false,
-      status: "pagado",
-      updatedAt: sql`(current_timestamp)`,
-    })
-    .where(eq(orders.id, orderId));
-}
-
-// Admin: marca que el pedido lo despacha el negocio directamente (sin
-// repartidor) — sale del pool de /rider igual que si lo hubiese tomado uno.
-export async function markOrderDispatchedBySelf(orderId: string): Promise<void> {
-  await db
-    .update(orders)
-    .set({ dispatchedBySelf: true, status: "en_camino", updatedAt: sql`(current_timestamp)` })
+    .set({ riderId: null, status: "pagado", updatedAt: sql`(current_timestamp)` })
     .where(eq(orders.id, orderId));
 }
 

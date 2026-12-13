@@ -9,7 +9,7 @@ import {
 } from "@/lib/orderStatus";
 import { formatArgentinaDateTime } from "@/lib/timezone";
 import { DeleteOrderButton } from "@/components/admin/DeleteOrderButton";
-import { changeOrderStatusAction, dispatchBySelfAction, releaseOrderAction } from "../actions";
+import { changeOrderStatusAction, releaseOrderAction } from "../actions";
 
 export default async function OrderDetailPage(
   props: PageProps<"/admin/pedidos/[id]">
@@ -95,34 +95,11 @@ export default async function OrderDetailPage(
               </button>
             </form>
           </div>
-        ) : order.dispatchedBySelf ? (
-          <div className="mt-1 flex items-center justify-between">
-            <p className="text-sm text-zinc-600">🏠 Lo despachamos nosotros (sin repartidor)</p>
-            <form action={releaseOrderAction}>
-              <input type="hidden" name="id" value={order.id} />
-              <button type="submit" className="text-sm text-red-600">
-                Deshacer
-              </button>
-            </form>
-          </div>
         ) : (
-          <>
-            <p className="mt-1 text-sm text-zinc-500">
-              Todavía nadie lo tomó. Aparece en el pool de /rider cuando el pedido
-              está pagado.
-            </p>
-            {order.status === "pagado" && (
-              <form action={dispatchBySelfAction} className="mt-2">
-                <input type="hidden" name="id" value={order.id} />
-                <button
-                  type="submit"
-                  className="rounded-full bg-zinc-800 px-3 py-1.5 text-xs font-bold text-white"
-                >
-                  📦 Lo despachamos nosotros
-                </button>
-              </form>
-            )}
-          </>
+          <p className="mt-1 text-sm text-zinc-500">
+            Todavía nadie lo tomó. Aparece en el pool de /rider cuando el pedido
+            está pagado.
+          </p>
         )}
       </div>
 

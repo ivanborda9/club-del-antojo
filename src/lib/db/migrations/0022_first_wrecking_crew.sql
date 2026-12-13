@@ -1,1 +1,0 @@
-ALTER TABLE `orders` ADD `dispatched_by_self` integer DEFAULT false NOT NULL;

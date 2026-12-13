@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import {
   deleteOrder,
   getOrderWithItems,
-  markOrderDispatchedBySelf,
   releaseOrderFromRider,
   restoreStockForOrder,
   updateOrderStatus,
@@ -39,21 +38,6 @@ export async function changeOrderStatusAction(formData: FormData): Promise<void>
     await notifyRidersOfNewOrder();
     await notifyAdminsOfNewOrder();
   }
-}
-
-// El negocio despacha el pedido directamente (sin repartidor): lo saca del
-// pool de /rider igual que si lo hubiese tomado uno.
-export async function dispatchBySelfAction(formData: FormData): Promise<void> {
-  const id = String(formData.get("id") ?? "");
-  if (!id) return;
-
-  const current = await getOrderWithItems(id);
-  if (!current || current.order.status !== "pagado" || current.order.riderId) return;
-
-  await markOrderDispatchedBySelf(id);
-  revalidatePath("/admin/pedidos");
-  revalidatePath(`/admin/pedidos/${id}`);
-  revalidatePath("/admin");
 }
 
 // Desasigna el repartidor y vuelve el pedido al pool ("pagado") para que
