@@ -96,7 +96,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const clear = useCallback(() => setItems([]), []);
+  // Además de limpiar el estado, persiste ya mismo en localStorage (no
+  // espera al efecto de más abajo, que no corre hasta "hydrated"): si no,
+  // en una navegación dura (ej. volviendo de Mercado Pago) el efecto de
+  // hidratación de acá arriba puede correr después y traer de vuelta el
+  // carrito viejo desde localStorage, pisando este clear().
+  const clear = useCallback(() => {
+    setItems([]);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
+    } catch {
+      // ignorar si no se puede persistir
+    }
+  }, []);
 
   const totalItems = useMemo(
     () => items.reduce((sum, item) => sum + item.quantity, 0),
