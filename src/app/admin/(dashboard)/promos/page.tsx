@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { getAllProducts, getAllUpsells, getCartPromoSettings } from "@/lib/db/queries";
 import { formatPrice } from "@/config/site";
-import { CASH_DISCOUNT_RATE } from "@/lib/pricing";
 import { setCartPromoEligibleProductsAction, setCartPromoSettingsAction } from "./actions";
 
 const NO_PARENT = "__sin_categoria__";
@@ -78,10 +77,6 @@ export default async function AdminPromosPage() {
             </Link>
           ))
         )}
-
-        <div className="flex items-center justify-between rounded-xl bg-zinc-50 px-3 py-2 text-sm text-zinc-500">
-          <span>💵 Siempre activo — {Math.round(CASH_DISCOUNT_RATE * 100)}% off pagando en efectivo</span>
-        </div>
       </div>
 
       <form

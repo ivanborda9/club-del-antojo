@@ -10,7 +10,6 @@ import {
   isStoreOpenNow,
   restoreStockForOrder,
 } from "@/lib/db/queries";
-import { CASH_DISCOUNT_RATE } from "@/lib/pricing";
 import { isWithinSchedule } from "@/lib/schedule";
 import { notifyAdminsOfNewOrder, notifyRidersOfNewOrder } from "@/lib/push";
 import { calculateShippingNow } from "@/lib/shippingCalculator";
@@ -164,20 +163,10 @@ export async function createOrderFromCart(
     }
   }
 
-  // Incentivo por pagar en efectivo: se aplica sobre cada unidad, después
-  // de cualquier oferta antes de pagar, así order_items y order.total
-  // quedan consistentes entre sí (y con los reportes, que suman desde
-  // order_items).
-  if (paymentMethod === "efectivo") {
-    for (const it of resolved) {
-      it.unitPrice = Math.round(it.unitPrice * (1 - CASH_DISCOUNT_RATE));
-    }
-  }
-
   // Envío: según franja horaria/día del pedido — nunca se confía en nada
-  // que mande el cliente, se recalcula siempre acá. No se descuenta ni con
-  // la promo ni con el 5% de efectivo: es el costo real del envío (y lo
-  // que cobra el repartidor), no parte del precio de los productos.
+  // que mande el cliente, se recalcula siempre acá. No se descuenta con la
+  // promo: es el costo real del envío (y lo que cobra el repartidor), no
+  // parte del precio de los productos.
   const { cost: shippingCost } = await calculateShippingNow();
 
   const productsTotal = resolved.reduce((sum, it) => sum + it.unitPrice * it.quantity, 0);

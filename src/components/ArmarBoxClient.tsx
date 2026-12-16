@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { paletteFor } from "@/components/CategoryTabs";
 import { StoreClosedDetails, StoreStatusBar, useStoreOpen } from "@/components/StoreStatusBadge";
 import { buildWhatsappOrderLink, formatPrice, siteConfig } from "@/config/site";
-import { CASH_DISCOUNT_RATE, formatBoxPrice, isFreeBoxPrice } from "@/lib/pricing";
+import { formatBoxPrice, isFreeBoxPrice } from "@/lib/pricing";
 import { compareProductsForDisplay } from "@/lib/productSort";
 import type { BoxSizeRow } from "@/lib/db/schema";
 import type { PaymentMethod, Product } from "@/types";
@@ -72,22 +72,12 @@ export function ArmarBoxClient({ sizes, products: productsProp }: Props) {
     [quantities, products]
   );
   const totalItems = chosenItems.reduce((sum, it) => sum + it.quantity, 0);
-  const cashDiscount =
-    method === "efectivo" && selectedSize
-      ? Math.round(selectedSize.price * CASH_DISCOUNT_RATE)
-      : 0;
-  const displayBoxPrice = selectedSize ? selectedSize.price - cashDiscount : 0;
-  // El total a pagar es precio del box + el valor de cada producto
-  // elegido (mismo 5% off de efectivo que el resto de la tienda) + envío.
+  // El total a pagar es precio del box + el valor de cada producto elegido + envío.
   const itemsSubtotal = chosenItems.reduce(
     (sum, it) => sum + it.product.salePrice * it.quantity,
     0
   );
-  const itemsCashDiscount =
-    method === "efectivo" ? Math.round(itemsSubtotal * CASH_DISCOUNT_RATE) : 0;
-  const displayItemsTotal = itemsSubtotal - itemsCashDiscount;
-  // El envío no se descuenta con nada: se suma aparte sobre el resto.
-  const displayTotal = displayBoxPrice + displayItemsTotal + shippingCost;
+  const displayTotal = (selectedSize?.price ?? 0) + itemsSubtotal + shippingCost;
 
   function setQty(productId: string, qty: number, maxStock: number) {
     const clamped = Math.max(0, Math.min(qty, maxStock));
@@ -400,12 +390,6 @@ export function ArmarBoxClient({ sizes, products: productsProp }: Props) {
                 <span>{formatPrice(it.product.salePrice * it.quantity)}</span>
               </div>
             ))}
-            {cashDiscount + itemsCashDiscount > 0 && (
-              <div className="mt-1 flex justify-between text-sm text-emerald-600">
-                <span>💵 5% off por pagar en efectivo</span>
-                <span>−{formatPrice(cashDiscount + itemsCashDiscount)}</span>
-              </div>
-            )}
             <div className="mt-1 flex justify-between text-sm text-zinc-600">
               <span>🚚 Envío</span>
               <span>{shippingLoading ? "Calculando…" : formatPrice(shippingCost)}</span>
@@ -444,7 +428,7 @@ export function ArmarBoxClient({ sizes, products: productsProp }: Props) {
               />
               <PaymentOption
                 id="efectivo"
-                label="Efectivo 💵 5% off"
+                label="Efectivo"
                 description="Pagás en el momento, cuando te entreguen el pedido"
                 selected={method === "efectivo"}
                 onSelect={() => setMethod("efectivo")}
@@ -490,9 +474,6 @@ export function ArmarBoxClient({ sizes, products: productsProp }: Props) {
               <span className={isFreeBoxPrice(displayTotal) ? "text-emerald-600" : ""}>
                 {formatBoxPrice(displayTotal)}
               </span>
-              {cashDiscount + itemsCashDiscount > 0 && (
-                <span className="ml-1 text-xs font-medium text-emerald-600">(5% off)</span>
-              )}
             </span>
           </div>
         </div>

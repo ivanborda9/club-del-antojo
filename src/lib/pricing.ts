@@ -4,10 +4,6 @@
 
 import { formatPrice } from "@/config/site";
 
-// Incentivo por pagar en efectivo (menos costo de procesamiento que
-// Mercado Pago/transferencia).
-export const CASH_DISCOUNT_RATE = 0.05;
-
 // Tamaños de box con precio $0 se muestran como "GRATIS" en vez de "$0".
 export function isFreeBoxPrice(price: number): boolean {
   return price <= 0;

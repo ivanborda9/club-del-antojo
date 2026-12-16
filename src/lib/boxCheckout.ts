@@ -6,7 +6,6 @@ import { isStoreOpenNow } from "@/lib/db/queries";
 import { isWithinSchedule } from "@/lib/schedule";
 import { notifyAdminsOfNewOrder, notifyRidersOfNewOrder } from "@/lib/push";
 import { CheckoutError } from "@/lib/checkout";
-import { CASH_DISCOUNT_RATE } from "@/lib/pricing";
 import { calculateShippingNow } from "@/lib/shippingCalculator";
 import type { Buyer, CheckoutItemInput } from "@/lib/checkout";
 
@@ -93,17 +92,7 @@ export async function createBoxOrderFromSelection(
     });
   }
 
-  // Mismo incentivo por pagar en efectivo que en el checkout normal: se
-  // aplica tanto al precio del box como al de cada producto elegido.
-  if (paymentMethod === "efectivo") {
-    for (const it of resolved) {
-      it.unitPrice = Math.round(it.unitPrice * (1 - CASH_DISCOUNT_RATE));
-    }
-  }
-  const boxPrice =
-    paymentMethod === "efectivo"
-      ? Math.round(size.price * (1 - CASH_DISCOUNT_RATE))
-      : size.price;
+  const boxPrice = size.price;
   const itemsTotal = resolved.reduce((sum, it) => sum + it.unitPrice * it.quantity, 0);
 
   // Envío: igual que en el checkout normal, nunca se descuenta.
