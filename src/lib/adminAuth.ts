@@ -86,3 +86,12 @@ export async function getAdminRole(): Promise<AdminRole | null> {
 export async function isAdminAuthenticated(): Promise<boolean> {
   return (await getAdminRole()) !== null;
 }
+
+// Para la app nativa (Expo) de administración de pedidos: no usa cookies de
+// navegador, así que manda el mismo token firmado como "Authorization:
+// Bearer <token>" en cada request. parseAdminToken ya es puro y sirve igual.
+export function getMobileAdminRole(request: Request): AdminRole | null {
+  const header = request.headers.get("authorization") ?? "";
+  const token = header.startsWith("Bearer ") ? header.slice("Bearer ".length) : undefined;
+  return parseAdminToken(token);
+}

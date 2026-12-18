@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // App separada (Expo/React Native): tiene su propio lint/tsconfig.
+    "mobile-admin/**",
   ]),
 ]);
 

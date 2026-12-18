@@ -3,6 +3,7 @@ import { alias } from "drizzle-orm/sqlite-core";
 import { randomUUID } from "crypto";
 import { db } from "./client";
 import {
+  adminExpoPushTokens,
   adminPushSubscriptions,
   banners,
   boxSizes,
@@ -20,6 +21,7 @@ import {
   siteSettings,
 } from "./schema";
 import type {
+  NewAdminExpoPushTokenRow,
   NewAdminPushSubscriptionRow,
   NewBannerRow,
   NewBoxSizeRow,
@@ -927,6 +929,48 @@ export async function getAllAdminPushSubscriptions() {
           auth: adminPushSubscriptions.auth,
         })
         .from(adminPushSubscriptions),
+    []
+  );
+}
+
+// ---------- Tokens push (app nativa de administración de pedidos) ----------
+
+export async function saveAdminExpoPushToken(input: {
+  role: string;
+  token: string;
+}): Promise<void> {
+  await safeQuery(async () => {
+    const existing = (
+      await db
+        .select()
+        .from(adminExpoPushTokens)
+        .where(eq(adminExpoPushTokens.token, input.token))
+        .limit(1)
+    )[0];
+
+    if (existing) {
+      await db
+        .update(adminExpoPushTokens)
+        .set({ role: input.role })
+        .where(eq(adminExpoPushTokens.token, input.token));
+      return;
+    }
+
+    const row: NewAdminExpoPushTokenRow = { id: randomUUID(), ...input };
+    await db.insert(adminExpoPushTokens).values(row);
+  }, undefined);
+}
+
+export async function deleteAdminExpoPushTokenByToken(token: string): Promise<void> {
+  await safeQuery(
+    () => db.delete(adminExpoPushTokens).where(eq(adminExpoPushTokens.token, token)),
+    undefined
+  );
+}
+
+export async function getAllAdminExpoPushTokens() {
+  return safeQuery(
+    () => db.select({ token: adminExpoPushTokens.token }).from(adminExpoPushTokens),
     []
   );
 }

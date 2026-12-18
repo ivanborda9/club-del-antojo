@@ -162,6 +162,17 @@ export const adminPushSubscriptions = sqliteTable("admin_push_subscriptions", {
   createdAt: text("created_at").notNull().default(sql`(current_timestamp)`),
 });
 
+// Tokens de push de la app nativa (Expo) de administración de pedidos —
+// distinto de adminPushSubscriptions (que es Web Push/VAPID para el panel
+// en el navegador). Mismo criterio: no hay cuenta individual, se guarda el
+// rol solo a modo informativo.
+export const adminExpoPushTokens = sqliteTable("admin_expo_push_tokens", {
+  id: text("id").primaryKey(),
+  role: text("role").notNull(),
+  token: text("token").notNull().unique(),
+  createdAt: text("created_at").notNull().default(sql`(current_timestamp)`),
+});
+
 export const banners = sqliteTable("banners", {
   id: text("id").primaryKey(),
   title: text("title").notNull(),
@@ -281,6 +292,8 @@ export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
 export type NewPushSubscriptionRow = typeof pushSubscriptions.$inferInsert;
 export type AdminPushSubscriptionRow = typeof adminPushSubscriptions.$inferSelect;
 export type NewAdminPushSubscriptionRow = typeof adminPushSubscriptions.$inferInsert;
+export type AdminExpoPushTokenRow = typeof adminExpoPushTokens.$inferSelect;
+export type NewAdminExpoPushTokenRow = typeof adminExpoPushTokens.$inferInsert;
 export type CategoryScheduleRow = typeof categorySchedules.$inferSelect;
 export type NewCategoryScheduleRow = typeof categorySchedules.$inferInsert;
 export type SiteSettingRow = typeof siteSettings.$inferSelect;
