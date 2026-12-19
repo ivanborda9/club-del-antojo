@@ -116,10 +116,22 @@ export default async function OrderDetailPage(
                   <span className="text-zinc-400"> · {item.variantName}</span>
                 )}
               </span>
-              {!order.isBox && <span>{formatPrice(item.unitPrice * item.quantity)}</span>}
+              <span>{formatPrice(item.unitPrice * item.quantity)}</span>
             </li>
           ))}
         </ul>
+        {order.isBox && (
+          <div className="mt-1 flex justify-between text-sm text-zinc-600">
+            <span>🎁 Box {order.boxSizeName}</span>
+            <span>
+              {formatPrice(
+                order.total -
+                  order.shippingCost -
+                  items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
+              )}
+            </span>
+          </div>
+        )}
         {order.shippingCost > 0 && (
           <div className="mt-1 flex justify-between text-sm text-zinc-600">
             <span>🚚 Envío</span>
@@ -127,14 +139,9 @@ export default async function OrderDetailPage(
           </div>
         )}
         <div className="mt-2 flex justify-between border-t border-zinc-100 pt-2 text-sm font-bold text-zinc-800">
-          <span>{order.isBox ? `Total (box ${order.boxSizeName} + envío)` : "Total"}</span>
+          <span>Total{order.isBox ? " (box + productos + envío)" : ""}</span>
           <span>{formatPrice(order.total)}</span>
         </div>
-        {order.isBox && (
-          <p className="mt-1 text-xs text-zinc-400">
-            Precio fijo del tamaño, no es la suma de los productos de arriba.
-          </p>
-        )}
       </div>
 
       <div className="mt-4 rounded-2xl border border-zinc-200 bg-white p-4">
