@@ -50,9 +50,10 @@ export default async function AdminReportsPage(
         Solo cuenta pedidos pagados o entregados.
       </p>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
         <Stat label="Ventas" value={formatPrice(report.revenue)} />
         <Stat label="Ganancia" value={formatPrice(report.profit)} accent />
+        <Stat label="Margen promedio" value={`${report.averageMarginPercent.toFixed(1)}%`} accent />
         <Stat label="Pedidos" value={String(report.orderCount)} />
         <Stat label="Ticket promedio" value={formatPrice(report.averageTicket)} />
       </div>

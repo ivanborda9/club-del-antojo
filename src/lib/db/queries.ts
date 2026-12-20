@@ -1196,6 +1196,10 @@ export async function getSalesReport(fromISO: string, toISO: string) {
   const revenue = items.reduce((sum, it) => sum + it.unitPrice * it.quantity, 0);
   const cost = items.reduce((sum, it) => sum + it.unitCost * it.quantity, 0);
   const profit = revenue - cost;
+  // % de ganancia promedio del período, sobre precio de venta (mismo
+  // criterio que marginPercent en src/lib/margin.ts) — ponderado por lo
+  // vendido de cada producto, no un promedio simple de porcentajes.
+  const averageMarginPercent = revenue > 0 ? (profit / revenue) * 100 : 0;
 
   const byProduct = new Map<
     string,
@@ -1222,6 +1226,7 @@ export async function getSalesReport(fromISO: string, toISO: string) {
     revenue,
     cost,
     profit,
+    averageMarginPercent,
     averageTicket: rows.length ? revenue / rows.length : 0,
     bestSellers,
   };

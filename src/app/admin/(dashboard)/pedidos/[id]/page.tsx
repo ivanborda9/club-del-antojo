@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getAdminRole } from "@/lib/adminAuth";
 import { getOrderWithItems, getRiderById } from "@/lib/db/queries";
 import { buildWhatsappLink, formatPrice } from "@/config/site";
 import {
@@ -15,11 +16,16 @@ export default async function OrderDetailPage(
   props: PageProps<"/admin/pedidos/[id]">
 ) {
   const { id } = await props.params;
-  const data = await getOrderWithItems(id);
+  const [data, role] = await Promise.all([getOrderWithItems(id), getAdminRole()]);
   if (!data) notFound();
 
   const { order, items } = data;
   const rider = order.riderId ? await getRiderById(order.riderId) : null;
+  // La ganancia es información solo para el dueño/a (ver adminAuth.ts) — el
+  // encargado/a no la ve. Igual que el resto de los reportes, se calcula
+  // sobre los productos del pedido (order_items), no incluye el precio del
+  // box en los pedidos de "Box para regalar".
+  const profit = items.reduce((sum, item) => sum + (item.unitPrice - item.unitCost) * item.quantity, 0);
 
   return (
     <div className="max-w-lg">
@@ -142,6 +148,12 @@ export default async function OrderDetailPage(
           <span>Total{order.isBox ? " (box + productos + envío)" : ""}</span>
           <span>{formatPrice(order.total)}</span>
         </div>
+        {role === "owner" && (
+          <div className="mt-1 flex justify-between text-sm text-emerald-600">
+            <span>📈 Ganancia{order.isBox ? " (sin contar el box)" : ""}</span>
+            <span className="font-semibold">{formatPrice(profit)}</span>
+          </div>
+        )}
       </div>
 
       <div className="mt-4 rounded-2xl border border-zinc-200 bg-white p-4">
